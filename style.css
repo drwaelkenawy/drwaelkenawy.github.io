@@ -87,3 +87,5 @@ footer b{color:var(--gold)}
 .photo img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
 @media(min-width:760px){.herogrid{grid-template-columns:1fr 340px;align-items:center;gap:64px}.photo{width:340px;order:2}.hero .stats{max-width:none}}
 .photo:empty{display:none}@media(min-width:760px){.herogrid:has(.photo:empty){grid-template-columns:1fr}}
+.channel h2,.chcard .t{font-family:Cairo,"Noto Sans Arabic",sans-serif;font-weight:800}
+.channel h2{font-size:clamp(30px,7vw,44px)}.chcard .t{font-size:28px}

@@ -89,3 +89,21 @@ footer b{color:var(--gold)}
 .photo:empty{display:none}@media(min-width:760px){.herogrid:has(.photo:empty){grid-template-columns:1fr}}
 .channel h2,.chcard .t{font-family:Cairo,"Noto Sans Arabic",sans-serif;font-weight:800}
 .channel h2{font-size:clamp(30px,7vw,44px)}.chcard .t{font-size:28px}
+
+.proglist{margin:0;padding-inline-start:24px}
+.proglist li{margin-bottom:10px;color:#34414f}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:14px;max-width:760px}
+.steps li{background:#fff;border:1px solid var(--line);border-inline-start:4px solid var(--gold);border-radius:12px;padding:16px 20px}
+.steps li b{color:var(--navy);display:block}
+.steps li span{color:var(--mute);font-size:16px}
+.hero.slim{padding:44px 0 48px}
+.hero.slim h1{font-size:clamp(30px,7.4vw,54px);line-height:1.4}
+.hero.slim .lead{font-size:clamp(16px,3.9vw,19px)}
+.crumbs{padding:16px 0 0;font-size:14px;color:var(--mute)}
+.crumbs a{color:var(--navy);font-weight:700}
+.progcard{display:block;transition:.2s}
+.progcard:hover{border-color:var(--gold);transform:translateY(-2px)}
+.progcard .more{color:var(--gold);font-weight:700;font-size:15px;display:block;margin-top:8px}
+.note{color:var(--mute);font-size:15.5px;margin-top:18px}
+
+.proglist{max-width:720px}

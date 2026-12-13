@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>أثر — عدّاد التسبيح</title>
+<title>أثر — عدّادات</title>
 <meta name="theme-color" content="#0d1b33">
 <meta name="robots" content="noindex, nofollow">
 <style>
@@ -16,6 +16,7 @@
   .card { background:var(--card); border-radius:14px; padding:14px 16px; }
   .card .k { color:var(--muted); font-size:13px; margin-bottom:6px; }
   .card .v { font-size:26px; font-weight:700; color:var(--gold); font-variant-numeric: tabular-nums; }
+  .card .v.sm { font-size:20px; }
   h2 { font-size:15px; margin:26px 0 10px; color:var(--muted); font-weight:600; }
   .row { display:flex; justify-content:space-between; padding:9px 2px; border-bottom:1px solid #1e3358; font-size:15px; }
   .row:last-child { border-bottom:0; }
@@ -27,7 +28,7 @@
 </style>
 </head>
 <body>
-<h1>أثر — عدّاد التسبيح</h1>
+<h1>أثر — العدّادات</h1>
 <div class="sub">مجاميع من كل الأجهزة اللي فاتحة التطبيق. مفيش أسماء ولا بيانات شخصية.</div>
 <div class="grid">
   <div class="card"><div class="k">تسبيح النهاردة</div><div class="v" id="today">—</div></div>
@@ -35,6 +36,13 @@
   <div class="card"><div class="k">أذكار مكتملة</div><div class="v" id="athkar">—</div></div>
   <div class="card"><div class="k">آمين</div><div class="v" id="ameen">—</div></div>
   <div class="card"><div class="k">أجهزة</div><div class="v" id="devices">—</div></div>
+</div>
+<h2>القرآن</h2>
+<div class="grid">
+  <div class="card"><div class="k">مرات فتح القرآن</div><div class="v" id="qopens">—</div></div>
+  <div class="card"><div class="k">أجهزة قرأت</div><div class="v" id="qdevices">—</div></div>
+  <div class="card"><div class="k">أكثر سورة اتفتحت</div><div class="v sm" id="qtop">—</div></div>
+  <div class="card"><div class="k">آخر سورة اتفتحت</div><div class="v sm" id="qlast">—</div></div>
 </div>
 <h2>آخر ٧ أيام — تسبيح</h2>
 <div id="days"></div>
@@ -44,7 +52,8 @@
 (function () {
   var CFG = { apiKey: 'AIzaSyArpguKdjyf1xjUc97z9w14qporEBP-hMQ', projectId: 'athar-cfadb' };
   var ROOT = 'projects/' + CFG.projectId + '/databases/(default)/documents/';
-  var B = 'https://firestore.googleapis.com/v1' + '/projects/' + CFG.projectId + '/databases/(default)/documents/';
+  var B = 'https://firestore.googleapis.com/v1/' + ROOT;
+  var NAMES = ["الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف", "الرعد", "ابراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم", "لقمان", "السجدة", "الأحزاب", "سبإ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى", "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة", "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الانسان", "المرسلات", "النبإ", "النازعات", "عبس", "التكوير", "الإنفطار", "المطففين", "الإنشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"];
   function cairoDay(offset) {
     var t = new Date(Date.now() - (offset || 0) * 864e5);
     try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t); }
@@ -52,15 +61,15 @@
   }
   function num(fields, k) { var f = fields && fields[k]; return f && f.integerValue ? +f.integerValue : 0; }
   function fmt(n) { try { return new Intl.NumberFormat('ar-EG').format(n); } catch (e) { return String(n); } }
+  function suraName(n) { n = +n || 0; return (n >= 1 && n <= 114) ? NAMES[n - 1] : '—'; }
   function dayName(d) {
     var p = d.split('-'); var dt = new Date(+p[0], +p[1] - 1, +p[2]);
     try { return new Intl.DateTimeFormat('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' }).format(dt); }
     catch (e) { return d; }
   }
-  var today = cairoDay(0);
   var wanted = [];
   for (var i = 0; i < 7; i++) wanted.push('d-' + cairoDay(i));
-  var ids = ['global'].concat(wanted);
+  var ids = ['global', 'quran'].concat(wanted);
   fetch(B + ':batchGet?key=' + CFG.apiKey, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -93,6 +102,17 @@
       wrap.appendChild(row); wrap.appendChild(bar);
       host.appendChild(wrap);
     });
+    var q = byId['quran'] || {};
+    document.getElementById('qopens').textContent = fmt(num(q, 'opens'));
+    document.getElementById('qdevices').textContent = fmt(num(q, 'devices'));
+    var surahMap = (q.surahs && q.surahs.mapValue && q.surahs.mapValue.fields) || {};
+    var top = null, topN = 0;
+    for (var k in surahMap) {
+      var v = +((surahMap[k] || {}).integerValue || 0);
+      if (v > topN) { topN = v; top = k; }
+    }
+    document.getElementById('qtop').textContent = top ? suraName(String(top).replace('s', '')) + ' (' + fmt(topN) + ')' : '—';
+    document.getElementById('qlast').textContent = num(q, 'last_sura') ? suraName(num(q, 'last_sura')) : '—';
     var upd = g.updated && g.updated.timestampValue;
     document.getElementById('foot').textContent = upd
       ? 'آخر تحديث من الأجهزة: ' + new Date(upd).toLocaleString('ar-EG')

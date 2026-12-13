@@ -1,5 +1,5 @@
-const CACHE = 'athar-v3';
-const SHELL = ['./', './index.html', './app.js', './app.css', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/icon-180.png'];
+const CACHE = 'athar-v4';
+const SHELL = ['./', './index.html', './app.js', './sync.js', './app.css', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

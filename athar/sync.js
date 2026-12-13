@@ -1,4 +1,4 @@
-/* أثر — يبعت عدّادات التسبيح لقاعدة بيانات Firebase.
+/* أثر — يبعت العدّادات (السبحة والأذكار والدعاء والقرآن) لقاعدة بيانات Firebase.
    بيبعت الأعداد بس ومعرّف عشوائي للجهاز. مفيش اسم ولا إيميل ولا موقع ولا أي بيانات شخصية. */
 (function () {
   'use strict';
@@ -6,9 +6,9 @@
   var DOCS = 'projects/' + CFG.projectId + '/databases/(default)/documents/';
   var COMMIT = 'https://firestore.googleapis.com/v1/projects/' + CFG.projectId +
     '/databases/(default)/documents:commit?key=' + CFG.apiKey;
-  var K_STATS = 'athar.stats.v1', K_SYNC = 'athar.sync.v1', K_DEV = 'athar.device.v1';
+  var K_STATS = 'athar.stats.v1', K_SYNC = 'athar.sync.v1', K_DEV = 'athar.device.v1', K_QURAN = 'athar.quran.v1';
   var EVERY = 15000, MAX_DAYS = 20, DAY_SPAN = 45;
-  var running = false, timer = null;
+  var running = false;
 
   function hex(n) {
     try {
@@ -35,6 +35,7 @@
     try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
   }
   function int(n) { return { integerValue: String(Math.round(n)) }; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   // أعداد كل يوم من التطبيق نفسه، من غير أي تغيير في تخزينه
   function snapshot() {
@@ -50,14 +51,42 @@
     return out;
   }
 
+  function blankQ() {
+    return { opens: 0, surahs: {}, last: 0, lastAt: null, onRoute: false, device: false, pushed: { opens: 0, surahs: {}, last: 0 } };
+  }
+  function isQuranRoute() {
+    var h = String(location.hash || '').replace(/^#/, '');
+    return h.indexOf('/quran') === 0;
+  }
+  // عدّ فتح تاب القرآن وكل سورة بتتفتح، محليًا على الجهاز
+  function trackQuran(state) {
+    var q = state.q || blankQ();
+    var before = JSON.stringify([q.opens, q.surahs, q.last, q.onRoute]);
+    var on = isQuranRoute();
+    if (on && !q.onRoute) q.opens = (+q.opens || 0) + 1;
+    q.onRoute = on;
+    var last = 0;
+    try { last = +JSON.parse(localStorage.getItem(K_QURAN) || '0') || 0; } catch (e) { last = 0; }
+    if (last > 0 && last !== q.last) {
+      q.last = last;
+      q.lastAt = new Date().toISOString();
+      q.surahs['s' + last] = (+q.surahs['s' + last] || 0) + 1;
+    }
+    state.q = q;
+    if (JSON.stringify([q.opens, q.surahs, q.last, q.onRoute]) !== before) setJSON(K_SYNC, state);
+    return state;
+  }
+
   function push() {
     if (running) return;
     if (navigator.onLine === false) return;
     var dev = devId();
     if (!dev) return;
+    var state = getJSON(K_SYNC) || { pushed: {}, first: false };
+    state = trackQuran(state);
+    var q = state.q || blankQ();
     var snap = snapshot();
     if (!snap) return;
-    var state = getJSON(K_SYNC) || { pushed: {}, first: false };
     var pushed = state.pushed || {};
     var delta = { beads: 0, athkar: 0, ameen: 0 }, total = { beads: 0, athkar: 0, ameen: 0 };
     var days = [];
@@ -71,7 +100,18 @@
       }
     }
     var firstTime = !state.first;
-    if (!firstTime && !delta.beads && !delta.athkar && !delta.ameen) return;
+    var pq = q.pushed || { opens: 0, surahs: {}, last: 0 };
+    var qOpens = (+q.opens || 0) - (+pq.opens || 0);
+    var qSurahs = [];
+    for (var k in q.surahs) {
+      if (!Object.prototype.hasOwnProperty.call(q.surahs, k)) continue;
+      var dv = (+q.surahs[k] || 0) - (+(pq.surahs || {})[k] || 0);
+      if (dv) qSurahs.push([k, dv]);
+    }
+    var qNewDevice = !q.device && (+q.opens > 0 || +q.last > 0);
+    var qLastChanged = (+q.last || 0) !== (+pq.last || 0) && +q.last > 0;
+    var anyQuran = qOpens || qSurahs.length || qNewDevice || qLastChanged;
+    if (!firstTime && !delta.beads && !delta.athkar && !delta.ameen && !anyQuran) return;
 
     var now = new Date().toISOString();
     var writes = [{
@@ -79,7 +119,7 @@
         name: DOCS + 'devices/' + dev,
         fields: {
           beads: int(total.beads), athkar: int(total.athkar), ameen: int(total.ameen),
-          updated: { timestampValue: now }, v: int(1)
+          updated: { timestampValue: now }, v: int(2)
         }
       },
       updateMask: { fieldPaths: ['beads', 'athkar', 'ameen', 'updated', 'v'] }
@@ -109,6 +149,23 @@
         ]
       });
     }
+    if (anyQuran) {
+      var qInc = [];
+      if (qOpens) qInc.push({ fieldPath: 'opens', increment: int(qOpens) });
+      if (qNewDevice) qInc.push({ fieldPath: 'devices', increment: int(1) });
+      for (var s = 0; s < qSurahs.length; s++) {
+        qInc.push({ fieldPath: 'surahs.' + qSurahs[s][0], increment: int(qSurahs[s][1]) });
+      }
+      var qFields = { updated: { timestampValue: now } };
+      var qMask = ['updated'];
+      if (+q.last > 0) { qFields.last_sura = int(q.last); qMask.push('last_sura'); }
+      if (q.lastAt) { qFields.last_at = { timestampValue: q.lastAt }; qMask.push('last_at'); }
+      writes.push({
+        update: { name: DOCS + 'totals/quran', fields: qFields },
+        updateMask: { fieldPaths: qMask },
+        updateTransforms: qInc
+      });
+    }
 
     running = true;
     fetch(COMMIT, {
@@ -117,7 +174,14 @@
       body: JSON.stringify({ writes: writes })
     }).then(function (r) {
       if (!r.ok) return;
-      setJSON(K_SYNC, { pushed: snap, first: true, at: now });
+      state.pushed = snap;
+      state.first = true;
+      state.at = now;
+      var q2 = state.q || blankQ();
+      q2.pushed = { opens: +q2.opens || 0, surahs: clone(q2.surahs || {}), last: +q2.last || 0 };
+      if (qNewDevice) q2.device = true;
+      state.q = q2;
+      setJSON(K_SYNC, state);
     }).catch(function () {}).then(function () { running = false; });
   }
 
@@ -126,7 +190,8 @@
   }
   setTimeout(push, 4000);
   setTimeout(push, 20000);
-  timer = setInterval(loop, EVERY);
+  setInterval(loop, EVERY);
+  window.addEventListener('hashchange', function () { setTimeout(push, 1200); });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') push(); else loop();
   });

@@ -43,7 +43,8 @@
 <script>
 (function () {
   var CFG = { apiKey: 'AIzaSyArpguKdjyf1xjUc97z9w14qporEBP-hMQ', projectId: 'athar-cfadb' };
-  var B = 'https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents/';
+  var ROOT = 'projects/' + CFG.projectId + '/databases/(default)/documents/';
+  var B = 'https://firestore.googleapis.com/v1' + '/projects/' + CFG.projectId + '/databases/(default)/documents/';
   function cairoDay(offset) {
     var t = new Date(Date.now() - (offset || 0) * 864e5);
     try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t); }
@@ -63,7 +64,7 @@
   fetch(B + ':batchGet?key=' + CFG.apiKey, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ documents: ids.map(function (id) { return B + 'totals/' + id; }) })
+    body: JSON.stringify({ documents: ids.map(function (id) { return ROOT + 'totals/' + id; }) })
   }).then(function (r) { return r.json(); }).then(function (res) {
     var byId = {};
     (res || []).forEach(function (item) {

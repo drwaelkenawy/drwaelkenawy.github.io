@@ -1,8 +1,15 @@
-const CACHE = 'athar-v6';
+const CACHE = 'athar-v7';
 const SHELL = ['./', './index.html', './app.js', './sync.js', './app.css', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', event => {
-    event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+    // نجيب الملفات من الشبكة مباشرة، مش من كاش المتصفح، عشان النسخة الجديدة توصل فعلًا
+    event.waitUntil(
+        caches.open(CACHE).then(cache => Promise.all(SHELL.map(url =>
+            fetch(new Request(url, { cache: 'reload' }))
+                .then(res => { if (res && res.ok) return cache.put(url, res); })
+                .catch(() => {})
+        ))).then(() => self.skipWaiting())
+    );
 });
 
 self.addEventListener('activate', event => {

@@ -185,6 +185,30 @@
     }).catch(function () {}).then(function () { running = false; });
   }
 
+  // سطر الإفصاح في شاشة الإعدادات: بيتبعت أعداد بس
+  var NOTICE = 'بيتبعت من التطبيق أعداد بس — عدد التسبيح وفتح القرآن — من غير اسمك ولا إيميلك ولا مكانك.';
+  function showNotice() {
+    try {
+      var onSetup = String(location.hash || '').replace(/^#/, '').indexOf('/setup') === 0;
+      var old = document.getElementById('athar-notice');
+      if (!onSetup) {
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        return;
+      }
+      if (old) return;
+      var screen = document.querySelector('#root .dua-screen');
+      if (!screen) return;
+      var p = document.createElement('p');
+      p.id = 'athar-notice';
+      p.className = 'dua-fine';
+      p.setAttribute('dir', 'rtl');
+      p.style.margin = '18px 4px 6px';
+      p.style.lineHeight = '1.9';
+      p.textContent = NOTICE;
+      screen.appendChild(p);
+    } catch (e) {}
+  }
+
   function loop() {
     if (document.visibilityState === 'visible') push();
   }
@@ -197,4 +221,7 @@
   });
   window.addEventListener('pagehide', push);
   window.addEventListener('online', push);
+  window.addEventListener('hashchange', showNotice);
+  setInterval(showNotice, 1500);
+  setTimeout(showNotice, 800);
 })();

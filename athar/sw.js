@@ -1,4 +1,4 @@
-const CACHE = 'athar-v5';
+const CACHE = 'athar-v6';
 const SHELL = ['./', './index.html', './app.js', './sync.js', './app.css', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', event => {
